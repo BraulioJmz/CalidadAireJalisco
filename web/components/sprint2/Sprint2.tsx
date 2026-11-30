@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { REPOSITORIO } from "@/lib/site";
 import type { Sprint2Data, PolS2, EventS2, EpisodeS2 } from "@/lib/sprint2-contract";
@@ -17,83 +17,6 @@ function Panel({ title, question, children, note }: { title: string; question: s
 function Table({ children, label }: { children: ReactNode; label: string }) { return <div className="s2-scroll" tabIndex={0} role="region" aria-label={label}><table className="s2-table">{children}</table></div>; }
 function Select({ label, value, change, children }: { label: string; value: string | number; change: (v: string) => void; children: ReactNode }) { return <label className="s2-select"><span>{label}</span><select value={value} onChange={e => change(e.target.value)}>{children}</select></label>; }
 function Status({ children }: { children: ReactNode }) { return <div className="s2-status" role="status">{children}</div>; }
-function WeatherBuddy() {
-  const [raining, setRaining] = useState(false);
-  const [scrolling, setScrolling] = useState(false);
-  const [bouncing, setBouncing] = useState(false);
-  const [top, setTop] = useState(0);
-  const topRef = useRef(top);
-  const directionRef = useRef(1);
-
-  useEffect(() => {
-    let timer: number | undefined;
-    let frame: number | undefined;
-    let lastTime = performance.now();
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const getBounds = () => ({ min: window.innerHeight * 0.12, max: window.innerHeight - 96 });
-    if (topRef.current === 0) {
-      topRef.current = getBounds().min;
-      setTop(topRef.current);
-    }
-    const move = (time: number) => {
-      const elapsed = Math.min(time - lastTime, 50);
-      lastTime = time;
-      const bounds = getBounds();
-      const next = topRef.current + directionRef.current * elapsed * 0.11;
-      if (next >= bounds.max || next <= bounds.min) {
-        topRef.current = Math.max(bounds.min, Math.min(bounds.max, next));
-        directionRef.current *= -1;
-        setBouncing(true);
-        window.setTimeout(() => setBouncing(false), 360);
-      } else {
-        topRef.current = next;
-      }
-      setTop(topRef.current);
-      if (scrolling) frame = window.requestAnimationFrame(move);
-    };
-    const onScroll = () => {
-      setRaining(true);
-      setScrolling(true);
-      if (!reducedMotion && frame === undefined) {
-        lastTime = performance.now();
-        frame = window.requestAnimationFrame(move);
-      }
-      if (timer !== undefined) window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setRaining(false);
-        setScrolling(false);
-        if (frame !== undefined) {
-          window.cancelAnimationFrame(frame);
-          frame = undefined;
-        }
-      }, 1100);
-    };
-    const onResize = () => {
-      const bounds = getBounds();
-      topRef.current = Math.max(bounds.min, Math.min(bounds.max, topRef.current));
-      setTop(topRef.current);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      if (timer !== undefined) window.clearTimeout(timer);
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-    };
-  }, [scrolling]);
-
-  return <div className={`s2-weather-buddy${raining ? " is-raining" : ""}${bouncing ? " is-bouncing" : ""}`} style={{ top: `${top}px` }} aria-hidden="true">
-    <span className="s2-cloud">
-      <i />
-      <b />
-      <em />
-      <span className="s2-cloud-face"><i /><i /></span>
-    </span>
-    <span className="s2-rain"><i /><i /><i /></span>
-  </div>;
-}
-
 export function Sprint2({ data }: { data: Sprint2Data }) {
   const [pol, setPol] = useState<PolS2>("PM10");
   const [year, setYear] = useState("ambos");
@@ -140,7 +63,6 @@ export function Sprint2({ data }: { data: Sprint2Data }) {
   });
 
   return <div className="s2 mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
-    <WeatherBuddy />
     <header className="s2-heading">
       <div><p className="eyebrow">Academia Miravalle · estación MIR · Sprint 2</p><h1 className="display">2024 frente a 2023</h1><p className="s2-intro">Dos años, una referencia común. Explora qué cambió en las fechas evaluadas y dónde la cobertura limita la comparación.</p></div>
       <div className="s2-edition"><b>Análisis retrospectivo</b><span>Bandas de referencia 2024</span><span>Concentraciones, categorías y cobertura</span></div>

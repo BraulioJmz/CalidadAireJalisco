@@ -30,5 +30,3 @@
 .am-archivo [style*="color: rgb(122, 135, 157)"] { color:var(--am-serie-a) !important; }
 .am-archivo [style*="color: rgb(44, 86, 207)"] { color:var(--am-serie-b) !important; }
 
-/* La nube fija del Sprint 2 queda a la derecha: la franja de entregas le deja espacio en lugar de moverla. */
-body:has(.s2-weather-buddy) .am-delivery-bar>div { padding-right:calc(clamp(1rem,4vw,3rem) + 76px); }
