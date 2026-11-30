@@ -263,3 +263,18 @@
 .s2-legend i.am-rho-key.am-rho-current { background:var(--am-serie-a); opacity:1; }
 .s2-legend i.am-rho-key-median { border-radius:2px; width:3px; background:var(--ink); opacity:1; }
 @media(max-width:640px) { .am-weather-cards { grid-template-columns:1fr; } .am-rho-strip li,.am-rho-axis { grid-template-columns:minmax(0,1fr) 5.4rem; } .am-rho-strip li>b { grid-column:1 / -1; margin-top:.6rem; } .am-rho-axis>span:first-child { display:none; } }
+/* Portada: estacionalidad de la década y cuadrícula de 2×2 de hallazgos. */
+.am-season { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:6px; height:240px; align-items:end; padding-top:1.4rem; }
+.am-season-col { display:grid; grid-template-rows:1fr auto; height:100%; align-items:end; text-align:center; }
+.am-season-bar { position:relative; display:block; width:100%; background:color-mix(in srgb, var(--accent) 45%, transparent); border-radius:4px 4px 0 0; align-self:end; min-height:2px; }
+.am-season-mark .am-season-bar { background:var(--accent); }
+.am-season-value { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); padding-bottom:.25rem; font-family:var(--font-mono); font-size:.72rem; color:var(--ink); }
+.am-season-col>b { font-size:.68rem; font-weight:400; color:var(--muted); padding-top:.45rem; border-top:1px solid var(--ink); }
+.am-season-mark>b { color:var(--ink); font-weight:600; }
+.am-secondary-4 { grid-template-columns:1fr 1fr; row-gap:2.6rem; }
+.am-secondary-4 article,.am-secondary-4 article:first-child,.am-secondary-4 article:last-child { padding:0 2rem 0 0; border-right:1px solid var(--rule); }
+.am-secondary-4 article:nth-child(even) { padding:0 0 0 2rem; border-right:0; }
+.am-secondary-4 .am-lead-bars { width:100%; margin:.4rem 0 .2rem; }
+.am-secondary-4 .am-lead-row { margin:.8rem 0; }
+.am-secondary-4 .am-lead-row .am-category-bar { height:22px; }
+@media(max-width:800px) { .am-secondary-4 { grid-template-columns:1fr; row-gap:0; } .am-secondary-4 article,.am-secondary-4 article:first-child,.am-secondary-4 article:last-child,.am-secondary-4 article:nth-child(even) { padding:1.6rem 0; border-right:0; border-bottom:1px solid var(--rule); } .am-season { height:190px; gap:3px; } .am-season-col>b span { display:none; } .am-season-value { font-size:.6rem; } }
