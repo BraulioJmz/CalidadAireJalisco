@@ -1,0 +1,35 @@
+/* Nube decorativa del sitio (NubeCompanera). Colores tomados de los tokens: se adapta a claro y oscuro. */
+.nube { --nube-fondo:color-mix(in srgb, var(--surface) 86%, var(--accent)); --nube-borde:color-mix(in srgb, var(--accent) 38%, var(--rule)); --nube-sombra:color-mix(in srgb, var(--accent) 22%, var(--surface)); display:block; pointer-events:none; user-select:none; }
+.nube-pendiente { visibility:hidden; width:0; height:0; overflow:hidden; }
+/* Flotante: vive en el margen derecho libre, fuera del ancho del contenido. */
+.nube-flota { position:fixed; width:64px; height:62px; z-index:10; opacity:.92; }
+/* Acoplada: dentro del encabezado, junto al botón de tema. */
+.nube-encabezado { position:relative; flex:none; width:34px; height:32px; }
+.nube-encabezado .nube-dibujo { top:6px; transform:scale(.53); transform-origin:0 0; }
+.nube-dibujo { position:absolute; left:0; top:0; width:64px; height:62px; }
+.nube-cuerpo { position:absolute; left:7px; top:12px; width:50px; height:27px; border-radius:18px 18px 12px 12px; background:var(--nube-fondo); border:1px solid var(--nube-borde); box-shadow:0 5px 0 -2px var(--nube-sombra); animation:nube-flotar 3.8s ease-in-out infinite; }
+.nube-cuerpo i,.nube-cuerpo b,.nube-cuerpo em { position:absolute; display:block; border-radius:50%; background:var(--nube-fondo); border:1px solid var(--nube-borde); border-bottom:0; }
+.nube-cuerpo i { width:25px; height:25px; left:7px; top:-12px; }
+.nube-cuerpo b { width:32px; height:32px; right:5px; top:-18px; }
+.nube-cuerpo em { width:20px; height:20px; left:25px; top:-7px; }
+.nube-cara { position:absolute; left:17px; top:10px; display:flex; gap:9px; z-index:1; }
+.nube-cara i { position:relative; left:auto; top:auto; width:4px; height:6px; border:0; border-radius:50%; background:var(--brand); }
+.nube-cara i:first-child { transform:rotate(12deg); }
+.nube-cara i:last-child { transform:rotate(-12deg); }
+.nube-lluvia { position:absolute; left:18px; top:42px; width:34px; height:18px; opacity:0; }
+.nube-lluvia i { position:absolute; width:3px; height:10px; border-radius:3px; background:var(--accent); transform:rotate(18deg); }
+.nube-lluvia i:nth-child(1) { left:2px; }
+.nube-lluvia i:nth-child(2) { left:15px; height:13px; }
+.nube-lluvia i:nth-child(3) { left:28px; }
+.nube.is-raining .nube-lluvia { opacity:1; }
+.nube.is-raining .nube-lluvia i { animation:nube-gota .75s ease-in infinite; }
+.nube.is-raining .nube-lluvia i:nth-child(2) { animation-delay:.16s; }
+.nube.is-raining .nube-lluvia i:nth-child(3) { animation-delay:.3s; }
+.nube.is-bouncing .nube-cuerpo { animation:nube-rebote .36s ease-out; }
+@keyframes nube-flotar { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-4px) rotate(2deg); } }
+@keyframes nube-gota { 0% { transform:translateY(-3px) rotate(18deg); opacity:0; } 35% { opacity:1; } 100% { transform:translateY(10px) rotate(18deg); opacity:0; } }
+@keyframes nube-rebote { 0% { transform:scale(1) rotate(0); } 45% { transform:scale(1.14,.84) rotate(-3deg); } 75% { transform:scale(.95,1.06) rotate(3deg); } 100% { transform:scale(1) rotate(0); } }
+/* Con movimiento reducido: estática y sin lluvia. */
+@media(prefers-reduced-motion:reduce) { .nube-cuerpo,.nube.is-bouncing .nube-cuerpo,.nube.is-raining .nube-lluvia i { animation:none; } .nube-lluvia { display:none; } }
+/* En pantallas muy angostas el encabezado no tiene sitio libre: la nube no se muestra. */
+@media(max-width:359px) { .nube-encabezado { display:none; } }

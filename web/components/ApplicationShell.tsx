@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { NavLinks } from "./NavLinks";
 import { ENTREGAS, REPOSITORIO } from "@/lib/site";
 import { EntregaBar } from "./Entregas";
+import { NubeCompanera } from "./NubeCompanera";
 import "@/components/academia/academia.css";
 import "@/components/academia/archivo.css";
 
@@ -21,7 +22,7 @@ export function ApplicationShell({ children }: { children: React.ReactNode }) {
     <header className="am-edition-header">
       <div className="am-edition-brand">
         <Link href="/" aria-label="Academia Miravalle · Panorama"><Seal size={32} /><span className="display">Academia Miravalle<small>Observatorio de calidad del aire</small></span></Link>
-        <div className="am-edition-tools"><Link href="/#proyecto">Entregas</Link><Link href="/metodologia">Metodología y fuentes</Link><ThemeToggle /></div>
+        <div className="am-edition-tools"><Link href="/#proyecto">Entregas</Link><Link href="/metodologia">Metodología y fuentes</Link><NubeCompanera /><ThemeToggle /></div>
       </div>
       {!delivery && <NavLinks />}
     </header>
