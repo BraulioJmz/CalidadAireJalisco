@@ -74,9 +74,9 @@ function PredictionView({ summary, initialOrigin }: { summary: Summary; initialO
     {normalized && <Panel id="prediccion-contexto" title="Contexto observado y continuación predicha" question="¿Cómo se sitúan los tres pronósticos respecto al contexto observado?">
       <div className="am-controls"><Select label="Horas de contexto observado" value={hours} change={v => setHours(+v)}>{[6,12,48].map(h => <option key={h} value={h}>Últimas {h} horas + 3 horizontes</option>)}</Select></div>
       {!context.data ? <Loading error={context.error} /> : <LineChart title={`PM10 observado y predicho desde ${dateLabel(normalized)}`} labels={grid.map(t => t.slice(5, 16).replace("T", " "))} timestamps={grid} maximum={maximum} originIndex={hours - 1} unit="µg/m³" series={[
-        { name: "Observado hasta el origen", color: "#26394d", values: grid.map((t, i) => t <= normalized ? observed[i] : null) },
-        { name: "Observado posterior · solo evaluación", color: "#637e92", values: grid.map((t, i) => t > normalized ? observed[i] : null) },
-        { name: "Predicción del modelo", color: "#b65327", dash: true, values: grid.map(t => { const i = selected?.target.indexOf(t) ?? -1; return i >= 0 ? selected!.models.HGB.predicted[i] : null; }) },
+        { name: "Observado hasta el origen", color: "var(--ink)", values: grid.map((t, i) => t <= normalized ? observed[i] : null) },
+        { name: "Observado después del origen (solo para evaluar)", color: "var(--muted)", values: grid.map((t, i) => t > normalized ? observed[i] : null) },
+        { name: "Predicción del modelo", color: "var(--am-serie-a)", dash: true, values: grid.map(t => { const i = selected?.target.indexOf(t) ?? -1; return i >= 0 ? selected!.models.HGB.predicted[i] : null; }) },
       ]} />}
       <p className="am-note">Desde {dateLabel(grid[0])} hasta {dateLabel(grid[grid.length - 1])}. Las {hours} horas de contexto incluyen el origen. El acercamiento conserva la escala vertical del contexto completo de 48 horas y los tres horizontes.</p>
       <p className="am-callout">Son concentraciones horarias, no categorías del Índice AIRE Y SALUD: clasificar PM10 requiere las ventanas y reglas correspondientes. El umbral diagnóstico de {summary.model.threshold} µg/m³ tampoco es una categoría normativa.</p>
@@ -84,10 +84,12 @@ function PredictionView({ summary, initialOrigin }: { summary: Summary; initialO
   </>;
 }
 
-const modelLabel: Record<string, string> = { HGB: "Modelo", persistencia: "Última lectura conocida", diaria: "Misma hora del día anterior" };
+const modelLabel: Record<string, string> = { HGB: "Modelo", persistencia: "Última lectura conocida", diaria: "Misma hora del día anterior", lineal: "Regresión lineal (mismas 47 variables)" };
+// La regresión lineal se agregó después de la entrega del reporte; no forma parte del experimento congelado.
+const TABLE_MODELS = ["HGB", "persistencia", "diaria", "lineal"];
 
 function MetricTable({ rows }: { rows: Metric[] }) {
-  return <Table label="Métricas congeladas del modelo y referencias"><thead><tr><th>Modelo</th><th>Horizonte</th><th>n</th><th>MAE</th><th>RMSE</th><th>R²</th><th>Sesgo</th></tr></thead><tbody>{[1, 2, 3].flatMap(h => ["HGB", "persistencia", "diaria"].map(model => { const r = rows.find(r => r.horizon === h && r.model === model); return r ? <tr key={`${h}-${model}`}><th>{modelLabel[model]}</th><td>+{h} h</td><td>{r.n.toLocaleString("es-MX")}</td><td>{fmt(r.mae)}</td><td>{fmt(r.rmse)}</td><td title={r.r2_reason ?? ""}>{r.r2 == null ? `No calculable (${r.r2_reason})` : fmt(r.r2, 3)}</td><td>{fmt(r.bias)}</td></tr> : null; }))}</tbody></Table>;
+  return <Table label="Métricas del modelo y sus tres referencias"><thead><tr><th>Modelo</th><th>Horizonte</th><th>n</th><th>MAE</th><th>RMSE</th><th>R²</th><th>Sesgo</th></tr></thead><tbody>{[1, 2, 3].flatMap(h => TABLE_MODELS.map(model => { const r = rows.find(r => r.horizon === h && r.model === model); return r ? <tr key={`${h}-${model}`}><th>{modelLabel[model]}{model === "lineal" && <small className="am-metric-added">Añadida después del reporte</small>}</th><td>+{h} h</td><td>{r.n.toLocaleString("es-MX")}</td><td>{fmt(r.mae)}</td><td>{fmt(r.rmse)}</td><td title={r.r2_reason ?? ""}>{r.r2 == null ? `No calculable (${r.r2_reason})` : fmt(r.r2, 3)}</td><td>{fmt(r.bias)}</td></tr> : null; }))}</tbody></Table>;
 }
 
 type RefitMetrics = { fit_period: string; evaluation_period: string; metrics: Metric[] };
@@ -122,16 +124,20 @@ function StageMetrics({ frozen, error }: { frozen?: Metric[]; error?: string }) 
 export function Evaluation({ summary }: { summary: Summary }) {
   const [month, setMonth] = useState(0), [horizon, setHorizon] = useState(1);
   const metrics = useData<Metrics>("/datos/sprint-3/metricas.json");
+  const linear = useData<Metrics>("/datos/sprint-3/comparacion_lineal.json");
   const points = useData<EvaluationPoint[]>(`/datos/sprint-3/evaluacion/h${horizon}-m${month}.json`);
-  const rows = metrics.data ? (month === 0 ? metrics.data.globales : metrics.data.mensuales).filter(r => r.partition === "test" && (month === 0 || r.month === month)) : [];
-  const high = metrics.data?.altas.filter(r => r.partition === "test" && r.month === month) ?? [];
+  const rows = metrics.data ? [metrics.data, linear.data].flatMap(d => d ? (month === 0 ? d.globales : d.mensuales) : []).filter(r => r.partition === "test" && (month === 0 || r.month === month)) : [];
+  const high = metrics.data ? [metrics.data, linear.data].flatMap(d => d?.altas ?? []).filter(r => r.partition === "test" && r.month === month) : [];
+  // Reducción del MAE del modelo frente a la regresión lineal en todo 2024, calculada desde los JSON publicados.
+  const linearGain = [1, 2, 3].map(h => { const m = metrics.data?.globales.find(r => r.partition === "test" && r.model === "HGB" && r.horizon === h)?.mae, l = linear.data?.globales.find(r => r.horizon === h)?.mae;
+    return m != null && l != null ? 100 * (l - m) / l : null; });
   const lineMetrics = metrics.data?.mensuales.filter(r => r.partition === "test" && r.horizon === horizon) ?? [];
   return <>
     <StageMetrics frozen={metrics.data?.globales} error={metrics.error} />
-    <Panel id="evaluacion-error" title="Evaluar frente a dos referencias" question="¿Cuánto error tiene cada horizonte sobre las mismas fechas evaluadas?">
+    <Panel id="evaluacion-error" title="Evaluar frente a tres referencias" question="¿Cuánto error tiene cada horizonte sobre las mismas fechas evaluadas?">
       <div className="am-controls"><Select label="Mes de fecha objetivo · 2024" value={month} change={v => setMonth(+v)}><MonthOptions all /></Select><Select label="Horizonte de las gráficas" value={horizon} change={v => setHorizon(+v)}>{[1, 2, 3].map(h => <option key={h} value={h}>+{h} horas</option>)}</Select></div>
-      {!metrics.data ? <Loading error={metrics.error} /> : <><MetricTable rows={rows} /><p className="am-note">Las referencias usan la última lectura del origen (persistencia) o la misma hora objetivo del día anterior. No necesitan observaciones futuras.</p><p className="am-note">MAE, RMSE y sesgo en µg/m³; R² adimensional y conservado aunque sea negativo. El filtro mensual usa la fecha objetivo; no el mes del origen. El conjunto global es idéntico entre horizontes y modelos. Los n mensuales pueden variar al cruzar un mes entre horizontes.</p>
-      <LineChart title={`MAE mensual 2024 a +${horizon} h`} unit="MAE · µg/m³" labels={MONTHS.map(m => m.slice(0, 3))} series={["HGB", "persistencia", "diaria"].map((model, i) => ({ name: modelLabel[model], color: ["#b65327", "#2c56cf", "#657790"][i], values: MONTHS.map((_, j) => lineMetrics.find(r => r.model === model && r.month === j + 1)?.mae ?? null), n: MONTHS.map((_, j) => lineMetrics.find(r => r.model === model && r.month === j + 1)?.n ?? 0) }))} />
+      {!metrics.data ? <Loading error={metrics.error} /> : <><MetricTable rows={rows} /><p className="am-note">Las referencias usan la última lectura del origen (persistencia) o la misma hora objetivo del día anterior. No necesitan observaciones futuras.</p>{linearGain.every(v => v != null) && <p className="am-note">La regresión lineal usa las mismas 47 variables, el mismo reajuste 2015–2023 y las mismas fechas evaluadas de 2024. Se entrenó el 30 de noviembre de 2026, después de la entrega del reporte, y no forma parte del experimento congelado. En todo 2024, el MAE del modelo es {linearGain.map(v => `${fmt(v, 1)} %`).join(", ").replace(/, ([^,]*)$/, " y $1")} menor que el de la regresión lineal a +1, +2 y +3 horas.</p>}<p className="am-note">MAE, RMSE y sesgo en µg/m³; R² adimensional y conservado aunque sea negativo. El filtro mensual usa la fecha objetivo; no el mes del origen. El conjunto global es idéntico entre horizontes y modelos. Los n mensuales pueden variar al cruzar un mes entre horizontes.</p>
+      <LineChart title={`MAE mensual 2024 a +${horizon} h`} unit="MAE · µg/m³" labels={MONTHS.map(m => m.slice(0, 3))} series={["HGB", "persistencia", "diaria"].map((model, i) => ({ name: modelLabel[model], color: ["var(--am-serie-a)", "var(--am-serie-b)", "var(--am-serie-c)"][i], values: MONTHS.map((_, j) => lineMetrics.find(r => r.model === model && r.month === j + 1)?.mae ?? null), n: MONTHS.map((_, j) => lineMetrics.find(r => r.model === model && r.month === j + 1)?.n ?? 0) }))} />
       <details><summary>Concentraciones altas: observado ≥114 µg/m³</summary><p className="am-note">Percentil 90 de las horas utilizables de entrenamiento 2015–2022, no una banda normativa. El modelo tiende a subestimar estas concentraciones; los R² de ese estrato pueden ser negativos.</p><MetricTable rows={high} /></details></>}
     </Panel>
     <div className="am-grid-2"><Panel title="Observado frente a predicho" question="¿Dónde se apartan los pronósticos de las concentraciones observadas?">

@@ -28,26 +28,6 @@
 .s2-calendar-detail dt { font-weight:500; }
 .s2-calendar-detail dd span { color:var(--muted); }
 .s2-calendar-nonexistent { border:1px dashed var(--rule); padding:.7rem; font-size:.75rem; line-height:1.7; color:var(--ink-2); margin-top:.8rem; border-radius:7px; }
-.s2-weather-buddy { position:fixed; right:clamp(1rem,4vw,3rem); width:64px; height:62px; z-index:10; pointer-events:none; opacity:.86; }
-.s2-cloud { position:absolute; left:7px; top:12px; width:50px; height:27px; border-radius:18px 18px 12px 12px; background:#eef3ff; border:1px solid #b9c8e8; box-shadow:0 5px 0 -2px #d9e3f8, 0 7px 12px #253d6820; animation:s2-cloud-float 3.8s ease-in-out infinite; }
-.s2-cloud i,.s2-cloud b,.s2-cloud em { position:absolute; display:block; border-radius:50%; background:#eef3ff; border:1px solid #b9c8e8; border-bottom:0; }
-.s2-cloud i { width:25px; height:25px; left:7px; top:-12px; }
-.s2-cloud b { width:32px; height:32px; right:5px; top:-18px; }
-.s2-cloud em { width:20px; height:20px; left:25px; top:-7px; }
-.s2-cloud-face { position:absolute; left:17px; top:10px; display:flex; gap:9px; z-index:1; }
-.s2-cloud-face i { position:relative; left:auto; top:auto; width:4px; height:6px; border:0; border-radius:50%; background:#52668c; }
-.s2-cloud-face i:first-child { transform:rotate(12deg); }.s2-cloud-face i:last-child { transform:rotate(-12deg); }
-.s2-rain { position:absolute; left:18px; top:42px; width:34px; height:18px; opacity:0; }
-.s2-rain i { position:absolute; width:3px; height:10px; border-radius:3px; background:#72a4e8; transform:rotate(18deg); }
-.s2-rain i:nth-child(1) { left:2px; }.s2-rain i:nth-child(2) { left:15px; height:13px; }.s2-rain i:nth-child(3) { left:28px; }
-.s2-weather-buddy.is-raining .s2-rain { opacity:1; }
-.s2-weather-buddy.is-raining .s2-rain i { animation:s2-rain-drop .75s ease-in infinite; }
-.s2-weather-buddy.is-raining .s2-rain i:nth-child(2) { animation-delay:.16s; }.s2-weather-buddy.is-raining .s2-rain i:nth-child(3) { animation-delay:.3s; }
-@keyframes s2-cloud-float { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-4px) rotate(2deg); } }
-@keyframes s2-rain-drop { 0% { transform:translateY(-3px) rotate(18deg); opacity:0; } 35% { opacity:1; } 100% { transform:translateY(10px) rotate(18deg); opacity:0; } }
-.s2-weather-buddy.is-bouncing .s2-cloud { animation:s2-cloud-bounce .36s ease-out; }
-@keyframes s2-cloud-bounce { 0% { transform:scale(1) rotate(0); } 45% { transform:scale(1.14,.84) rotate(-3deg); } 75% { transform:scale(.95,1.06) rotate(3deg); } 100% { transform:scale(1) rotate(0); } }
-@media(prefers-reduced-motion:reduce) { .s2-cloud,.s2-weather-buddy.is-raining .s2-rain i,.s2-weather-buddy.is-bouncing .s2-cloud { animation:none; }.s2-rain { display:none; } }
 @media(max-width:640px) { .s2-calendar-controls p { width:100%; margin:.4rem 0 0; }.s2-calendar-year { padding:.8rem; }.s2-calendar-grid { gap:6px; }.s2-calendar-day { min-height:44px; }.s2-calendar-day b { font-size:.8rem; } }
 .s2-heading { display:flex; align-items:center; justify-content:space-between; gap:2rem; margin:1rem 0 2rem; }
 .s2-heading h1 { font-size:clamp(2.7rem,6vw,4.5rem); line-height:1.07; margin:.65rem 0 1rem; }

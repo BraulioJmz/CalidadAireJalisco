@@ -17,7 +17,7 @@ const subscribe = (notify: () => void) => {
 export function useAcademiaNavigation() {
   const path = usePathname(), router = useRouter();
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
-  const aliases: Record<string, string> = { resumen: "panorama", comparacion: "historico/comparar", evaluacion: "prediccion/evaluacion" };
+  const aliases: Record<string, string> = { proyecto: "panorama", resumen: "panorama", comparacion: "historico/comparar", evaluacion: "prediccion/evaluacion" };
   const selection = aliases[hash] ?? (hash || (path === "/sprint-3" ? "prediccion" : "panorama"));
   const navigate = (key: string) => {
     if (path !== "/" && path !== "/sprint-3") { router.push("/#" + key); return; }

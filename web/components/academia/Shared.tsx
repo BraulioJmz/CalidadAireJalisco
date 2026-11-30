@@ -33,16 +33,17 @@ export function Panel({ title, question, children, id }: { title: string; questi
 }
 export function Table({ label, children }: { label: string; children: ReactNode }) { return <div className="am-table-wrap" role="region" aria-label={label} tabIndex={0}><table className="am-table">{children}</table></div>; }
 export function LineChart(props: LineProps) {
-  if (!props.series.some(s => s.values.some(v => v !== null))) return <p className="am-status">Sin valores o cobertura suficiente para esta consulta. Los vacíos se conservan; revise los denominadores.</p>;
+  if (!props.series.some(s => s.values.some(v => v !== null))) return <p className="am-status">No hay valores con cobertura suficiente para esta consulta. Los vacíos se conservan; revisa la tabla de cobertura.</p>;
   return <Lines {...props} />;
 }
-export function PointChart({ points, title, xLabel, yLabel, identity = false, zero = false }: {
+export function PointChart({ points, title, xLabel, yLabel, identity = false, zero = false, fitX = false }: {
   points: { x: number; y: number; label: string }[]; title: string; xLabel: string; yLabel: string; identity?: boolean; zero?: boolean;
+  /** Ajusta el eje X al rango de los datos en lugar de partir de 0 (p. ej., humedad o temperatura). */ fitX?: boolean;
 }) {
   const ref = useEntrance<SVGGElement>(JSON.stringify([points, title]), "reveal");
-  if (!points.length) return <p className="am-status">Sin pares observados para esta consulta.</p>;
+  if (!points.length) return <p className="am-status">No hay días con ambos datos para esta consulta.</p>;
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  let minX = Math.min(...xs, 0), maxX = Math.max(...xs, .01), minY = Math.min(...ys, 0), maxY = Math.max(...ys, .01);
+  let minX = fitX ? Math.floor(Math.min(...xs)) : Math.min(...xs, 0), maxX = Math.max(...xs, .01), minY = Math.min(...ys, 0), maxY = Math.max(...ys, .01);
   if (identity) { minX = minY = Math.min(minX, minY); maxX = maxY = Math.max(maxX, maxY); }
   const dx = maxX - minX || 1, dy = maxY - minY || 1;
   const x = (v: number) => 66 + (v - minX) / dx * 690, y = (v: number) => 275 - (v - minY) / dy * 240;
