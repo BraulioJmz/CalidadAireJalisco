@@ -1,28 +1,42 @@
 # Calidad del aire · Miravalle (MIR)
 
-Proyecto de **Análisis y Visualización de la Información** (Equipo 3). Nuestra "agencia" es una institución
+Proyecto de **Análisis y Visualización de la Información** (Universidad de Guadalajara, Equipo 3). Nuestra "agencia" es una institución
 académica ficticia, la **Academia Miravalle**, que usa los datos de SEMADET y la **NOM-172-SEMARNAT-2023**
 (Índice AIRE Y SALUD) para decidir cuándo y cómo realizar actividades al aire libre.
 
-Cada sprint entrega un **reporte técnico** (una ruta del sitio) y el sitio completo es el **dashboard final**.
+## Estado al cierre del proyecto (diciembre de 2026)
 
-**Estado:** Sprint 1 (marzo 2024) entregado → [`docs/sprints/sprint-1.md`](docs/sprints/sprint-1.md).
+El sitio es el dashboard final y reúne las tres entregas:
 
-**Sprint 2:** análisis retrospectivo MIR 2023–2024 en `/sprint-2`, con comparación pareada, categorías, cobertura, meteorología, calendario comparativo y figuras verificables. Se conservan los límites de cobertura e interpretación científica.
-Reproducción, salidas y verificación: [`docs/sprints/sprint-2/REPRODUCIR.md`](docs/sprints/sprint-2/REPRODUCIR.md).
-Decisiones y diferencias normativas: [`decisiones_metodologicas.md`](docs/sprints/sprint-2/decisiones_metodologicas.md).
+| Entrega | Periodo y pregunta | Ruta | Documentación |
+|---|---|---|---|
+| 1 | Marzo 2024: del dato horario a la información | `/sprint-1` (reporte técnico) | [`docs/sprints/sprint-1.md`](docs/sprints/sprint-1.md) |
+| 2 | 2023 frente a 2024 con criterios comparables | `/sprint-2` | [`docs/sprints/sprint-2/REPRODUCIR.md`](docs/sprints/sprint-2/REPRODUCIR.md), [decisiones](docs/sprints/sprint-2/decisiones_metodologicas.md) |
+| 3 | Histórico 2015–2024 y predicción de PM10 a +1, +2 y +3 h (HistGradientBoostingRegressor, configuración C05 congelada) | `/` (tablero) y `/sprint-3` | [resultados del modelo](docs/sprints/sprint-3/modelado/RESULTADOS.md), [integración](docs/sprints/sprint-3/integracion/INTEGRACION_TECNICA.md) |
 
-Desarrollo, Git y estructura vigente: [`docs/DESARROLLO.md`](docs/DESARROLLO.md).
-Calendario comparativo y recorrido temporal en Episodios: [reproducción y verificación](docs/sprints/sprint-2/calendario/REPRODUCIR_CALENDARIO.md), [complemento para el documento](docs/sprints/sprint-2/calendario/complemento_dashboard.md).
-La ruta pública `/metodologia` explica el análisis 2023–2024 y distingue reglas normativas de criterios adicionales del proyecto.
+El tablero (`/`) tiene cuatro vistas: **Panorama** (hallazgos y recorrido de las tres entregas), **Histórico** (series y categorías, comparación de periodos, meteorología y cobertura), **Episodios** y **Predicción**. `/metodologia` explica los criterios. Las entregas 1 y 2 conservan sus datos y textos; las etiquetas `entrega-sprint-1` y `entrega-sprint-2` marcan exactamente lo entregado.
 
-La interfaz incluye un indicador deslizante entre sus siete vistas, entradas breves, revelado de líneas y barras, aparición de puntos y respuesta del calendario con avance y repetición voluntaria. Respeta movimiento reducido y teclado, sin interpolar concentraciones, conectar huecos ni animar valores desde cero. No necesita dependencias adicionales de animación.
+Desarrollo, Git y estructura: [`docs/DESARROLLO.md`](docs/DESARROLLO.md). Calendario comparativo: [reproducción y verificación](docs/sprints/sprint-2/calendario/REPRODUCIR_CALENDARIO.md).
 
-Para comprobar la versión actual, con Python instalado según el lock del Sprint 2:
+## Comprobar la versión actual
+
+Requiere **Python 3.12** (el lock fija `pandas==2.2.3`, que no se instala en 3.13+) y Node 22.
+
+macOS / Linux (guía completa en [`docs/REPRODUCIR_MACOS.md`](docs/REPRODUCIR_MACOS.md)):
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-sprint3-modelado.txt
+python -X utf8 -W error -m pytest tests -q
+cd web && npm ci && node scripts/validar-integracion.mjs && node scripts/validar-sprint2.mjs && npm run lint && npm run build
+```
+
+Windows (PowerShell):
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -W error -m pytest tests -q
 Set-Location web
+node scripts/validar-integracion.mjs
 node scripts/validar-sprint2.mjs
 npm run lint
 npm run build
@@ -32,32 +46,22 @@ Los informes, firmas y capturas conservados identifican las revisiones históric
 
 ```
 calidad-aire-miravalle/
-├─ BD_2024.xlsx         base anual de SEMADET (no se versiona; solo lectura)
-├─ pipeline/
-│  ├─ etl.py            BD_<AÑO>.xlsx → año limpio y recorte del periodo (con 24 h de calentamiento)
-│  ├─ calculos.py       periodo limpio → Archivo1 (horario) y Archivo2 (diario), NOM-172
-│  ├─ procesar.py       orquesta los pasos y arma el JSON del sitio, los Excel y el reporte en texto
-│  ├─ reporte.py        numeralia en texto para el reporte en Word (reporte_resultados_AAAA-MM.txt)
-│  ├─ mapa.py           mapa de Jalisco y catálogo de estaciones SEMADET (hoja Param)
-│  ├─ nom172.py         NowCast de referencia, CO 8 h, bandas, redondeo y categorías
-│  └─ limpieza.py       perfil, control de calidad y bitácora
-├─ tests/               NowCast de la profesora, reglas de categorías y regresión de marzo
-├─ data/processed/
-│  ├─ miravalle_2024_clean.csv   año limpio (se versiona: permite correr sin BD_2024.xlsx)
-│  ├─ estaciones_semadet.csv     catálogo de las 13 estaciones con coordenadas
-│  └─ AAAA-MM/          miravalle_<mes><año>_clean.csv, Archivo1, Archivo2, Excel, bitácora y reporte .txt
-├─ docs/sprints/        resumen y decisiones de cada entrega
-└─ web/                 sitio Next.js (dashboard)
-   ├─ app/page.tsx              Observatorio: dashboard final (todos los periodos, abre en el último)
-   ├─ app/sprint-1/page.tsx     Reporte técnico 1 (marzo 2024), formato académico
-   ├─ app/metodologia/          explicación pública del análisis 2023–2024
-   ├─ components/               simulación con recorrido guiado, mapa, calendario, gráficas, tablas
-   ├─ lib/site.ts               nombre de la academia y registro de sprints
-   ├─ data/periodos/*.json      salida del pipeline que lee el sitio
-   └─ data/mapa_jalisco.json    geometría del mapa (INEGI) y estaciones
+├─ pipeline/            Python: NOM-172 (Sprint 1), análisis anual (Sprint 2), histórico y modelo PM10 (Sprint 3), verificadores
+├─ tests/               pruebas de NowCast, reglas, regresión de marzo, Sprint 2 y Sprint 3
+├─ config/              fuentes y protocolo congelado del modelo
+├─ data/source/         originales de SEMADET (evidencia; no se modifica)
+├─ data/processed/      salidas de cada entrega (las de sprint-3/modelado e historico están congeladas)
+├─ docs/sprints/        resumen, decisiones y evidencia de cada entrega
+└─ web/                 sitio Next.js (dashboard final)
+   ├─ app/page.tsx              tablero: Panorama, Histórico, Episodios y Predicción
+   ├─ app/sprint-1, app/sprint-2  entregas 1 y 2
+   ├─ app/metodologia/          criterios y fuentes
+   ├─ components/academia/      vistas del tablero (archivo.css aplica su sistema visual a las entregas 1 y 2)
+   ├─ lib/site.ts               nombre de la academia y registro de entregas
+   └─ public/datos/sprint-3/    JSON que consume el tablero
 ```
 
-## Pipeline (Python)
+## Pipeline del Sprint 1 (Python)
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -88,7 +92,7 @@ Redondeo half-up (numeral 5.2.4). Colores RGB de la tabla 11 y mensajes de la ta
 
 ```bash
 cd web
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 npm run build        # verificación antes de subir
 ```
@@ -98,14 +102,12 @@ Importar el repositorio en vercel.com y en **Settings → Build & Deployment →
 Framework: Next.js (se detecta solo). Cada rama y cada pull request obtiene su propio enlace de vista previa;
 `main` es producción.
 
-## Flujo de trabajo por sprint
+## Flujo de trabajo (Git)
 
-| Paso | Comando / acción |
-|---|---|
-| 1. Rama del sprint | `git switch -c sprint-2` |
-| 2. Nuevo periodo | `python pipeline/procesar.py --periodo 2024-04` |
-| 3. Nueva ruta | copiar `web/app/sprint-1` a `web/app/sprint-2` y agregar la fila en `web/lib/site.ts` |
-| 4. Revisión | pull request → enlace de preview en Vercel |
-| 5. Entrega | merge a `main` y `git tag sprint-2 && git push --tags` |
+- `main` es producción (Vercel publica cada push). **No se hace commit directo a `main`.**
+- `develop` integra el trabajo y tiene su propia vista previa en Vercel.
+- Una rama por cambio significativo desde `develop` (`feature/…`, `fix/…`, `refactor/…`, `docs/…`), integrada con PR o `merge --no-ff`.
+- `develop` → `main` solo con la aprobación del equipo.
+- Las entregas pasadas se preservan con etiquetas (`entrega-sprint-1`, `entrega-sprint-2`).
 
-Las entregas pasadas no se tocan: su ruta y su tag quedan como evidencia de lo entregado.
+Antes de integrar una rama: pruebas, validadores web, lint y build (ver arriba). Los `pipeline/verificar_*.py` escriben su resultado dentro de la evidencia congelada; córrelos en un worktree desechable (detalles en [`docs/REPRODUCIR_MACOS.md`](docs/REPRODUCIR_MACOS.md)).
