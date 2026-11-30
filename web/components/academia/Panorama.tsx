@@ -1,11 +1,13 @@
 "use client";
-import type { Historical as History, Summary } from "@/lib/academia";
+import type { Historical as History, Pair, Summary } from "@/lib/academia";
 import { fmt, MONTHS } from "@/lib/academia";
 import { useEntrance } from "@/components/sprint2/Motion";
 import { Loading, useData } from "./Shared";
 
 export function Panorama({ data, go }: { data: Summary; go: (key: string, pol?: string, year?: number) => void }) {
   const history = useData<History>("/datos/sprint-3/historico/PM10.json");
+  const pairs = useData<Pair[]>("/datos/sprint-3/comparaciones/2023-2024.json");
+  const december = pairs.data?.find(r => r.pollutant === "PM10" && r.month === 12);
   const periods = [2023, 2024].map(year => history.data?.periods.find(r => r.year === year && r.month === 12));
   const season = history.data?.profiles.filter(r => r.year === 0 && r.kind === "season" && r.mean !== null).sort((a, b) => a.bin - b.bin) ?? [];
   const ranked = [...season].sort((a, b) => b.mean! - a.mean!), high = ranked[0], low = ranked.at(-1);
@@ -43,7 +45,7 @@ export function Panorama({ data, go }: { data: Summary; go: (key: string, pol?: 
     <div className="am-secondary am-secondary-4">
       <article data-finding-id="H04"><p className="eyebrow">El contraste más reciente · diciembre</p>
         <h2 className="display">{periods[0] && periods[1] ? `De ${periods[0].bad} a ${periods[1].bad} días con PM₁₀ Mala o peor entre diciembre de 2023 y de 2024` : "Diciembre 2023 frente a 2024"}</h2>
-        <p>{finding("H04").detail.split(". ").slice(1).join(". ")}</p>
+        <p>{december?.change_pct != null ? `En las mismas ${december.n} fechas de ambos diciembres, el promedio diario de PM₁₀ ${december.change_pct >= 0 ? "subió" : "bajó"} ${fmt(Math.abs(december.change_pct), 1)} %.` : finding("H04").detail}</p>
         {history.data && <div className="am-lead-bars">{periods.map(r => r && <div className="am-lead-row" key={r.year}><div><b>{r.year}</b><span>{r.bad} / {r.days_expected} días Mala o peor</span></div><div className="am-category-bar" role="img" aria-label={`Diciembre ${r.year}: ${r.bad} de ${r.days_expected} días Mala o peor`}>{r.counts?.map((n, c) => n > 0 && <span key={c} style={{ width: `${100 * n / r.days_expected}%`, background: data.categories[c].color }} title={`${data.categories[c].name}: ${n}/${r.days_expected}`} />)}</div></div>)}
           <ul className="am-category-legend">{data.categories.map(c => <li key={c.code}><i style={{ background: c.color }} />{c.name}</li>)}</ul></div>}
         <details><summary>Alcance de esta lectura</summary><p>{finding("H04").limitation} Promedio diario de partículas con las bandas de 2024; no reconstruye los avisos oficiales de cada año.</p></details>
