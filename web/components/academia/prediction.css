@@ -32,3 +32,6 @@
   .am-series-slider input { flex-basis:100%; order:1; }
   .am-series-date { margin-left:auto; font-size:.66rem; }
 }
+
+/* Fila de la regresión lineal: se marca porque se agregó después del reporte. */
+.am-metric-added { display:block; margin-top:.15rem; font-size:.68rem; font-weight:400; line-height:1.4; color:var(--muted); }
