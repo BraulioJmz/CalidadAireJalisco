@@ -1,0 +1,34 @@
+/*
+ * Entregas 1 y 2 con el sistema visual del tablero (P2b).
+ * Solo presentación: no cambia datos, cifras ni textos, y no edita los componentes de las entregas.
+ * Todo queda bajo .am-archivo, que ApplicationShell pone en /sprint-1 y /sprint-2.
+ */
+.am-archivo { --am-serie-a:#b65327; --am-serie-b:#2c56cf; --am-serie-c:#00866e; }
+.dark .am-archivo { --am-serie-a:#e76624; --am-serie-b:#6f8ff5; --am-serie-c:#00a888; }
+
+/* Etiquetas: las mismas del tablero (sans, sin mayúsculas espaciadas). */
+.am-archivo .eyebrow { font-family:var(--font-sans); text-transform:none; letter-spacing:.01em; font-size:.8rem; font-weight:500; color:var(--muted); }
+.am-archivo .s2-panel>.eyebrow,.am-archivo .card>.eyebrow { font-weight:400; color:var(--ink-2); }
+
+/* Tarjetas y paneles: esquinas y borde del tablero. */
+.am-archivo .card { border-radius:6px; }
+.am-archivo .rounded-2xl,.am-archivo .rounded-xl { border-radius:6px; }
+
+/* Tablas: encabezado y filas como .am-table. */
+.am-archivo table { font-variant-numeric:tabular-nums; }
+.am-archivo table thead th { background:var(--surface-2); color:var(--muted); font-weight:600; }
+.am-archivo table th,.am-archivo table td { border-color:var(--rule); }
+
+/* Series entre años del Sprint 2 (2023 y 2024): mismos colores validados que la comparación del tablero.
+   Los componentes los fijan como atributos SVG o estilos en línea; se sustituyen aquí sin tocar el código. */
+.am-archivo [stroke="#7a879d"] { stroke:var(--am-serie-a); }
+.am-archivo [fill="#7a879d"] { fill:var(--am-serie-a); }
+.am-archivo [stroke="#2c56cf"] { stroke:var(--am-serie-b); }
+.am-archivo [fill="#2c56cf"] { fill:var(--am-serie-b); }
+.am-archivo [style*="background: rgb(122, 135, 157)"] { background:var(--am-serie-a) !important; }
+.am-archivo [style*="background: rgb(44, 86, 207)"] { background:var(--am-serie-b) !important; }
+.am-archivo [style*="color: rgb(122, 135, 157)"] { color:var(--am-serie-a) !important; }
+.am-archivo [style*="color: rgb(44, 86, 207)"] { color:var(--am-serie-b) !important; }
+
+/* La nube fija del Sprint 2 queda a la derecha: la franja de entregas le deja espacio en lugar de moverla. */
+body:has(.s2-weather-buddy) .am-delivery-bar>div { padding-right:calc(clamp(1rem,4vw,3rem) + 76px); }
