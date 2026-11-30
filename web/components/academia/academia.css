@@ -16,7 +16,7 @@
 .am-tabs button>span { font-size:.57rem; margin-right:.45rem; color:var(--accent); }
 .am-tab-marker { position:absolute; bottom:0; left:0; height:3px; background:var(--accent); transition:transform 320ms cubic-bezier(.2,.7,.3,1),width 320ms cubic-bezier(.2,.7,.3,1); pointer-events:none; }
 .am-view-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:95px; padding:1rem 0; }
-.am-context-label { font-size:.7rem; color:var(--muted); font-family:var(--font-mono); }
+.am-context-label { font-size:.74rem; color:var(--muted); }
 .am-select { display:flex; flex-direction:column; gap:.4rem; font-size:.73rem; color:var(--ink-2); min-width:150px; max-width:100%; }
 .am-select span { font-weight:600; }
 .am-select select,.am-select input { min-height:44px; border:1px solid var(--rule); background:var(--surface); color:var(--ink); border-radius:8px; padding:.6rem .8rem; max-width:100%; font-size:.84rem; }
@@ -211,8 +211,8 @@
 
 .am .am-forecast-card .am-target-label { font-size:.68rem; color:var(--muted); margin:0 0 .35rem; line-height:1.5; }
 /* Series de comparación entre años (validadas para daltonismo en claro y oscuro). */
-.am { --am-serie-a:#b65327; --am-serie-b:#2c56cf; }
-.dark .am { --am-serie-a:#e76624; --am-serie-b:#6f8ff5; }
+.am { --am-serie-a:#b65327; --am-serie-b:#2c56cf; --am-serie-c:#00866e; }
+.dark .am { --am-serie-a:#e76624; --am-serie-b:#6f8ff5; --am-serie-c:#00a888; }
 .am-dumbbell { margin:1.2rem 0 .5rem; }
 .am-dumbbell ol { list-style:none; margin:0; padding:0; }
 .am-dumbbell li,.am-dumbbell-axis { display:grid; grid-template-columns:2.6rem minmax(0,1fr) 7.2rem; gap:.9rem; align-items:center; }
@@ -278,3 +278,7 @@
 .am-secondary-4 .am-lead-row { margin:.8rem 0; }
 .am-secondary-4 .am-lead-row .am-category-bar { height:22px; }
 @media(max-width:800px) { .am-secondary-4 { grid-template-columns:1fr; row-gap:0; } .am-secondary-4 article,.am-secondary-4 article:first-child,.am-secondary-4 article:last-child,.am-secondary-4 article:nth-child(even) { padding:1.6rem 0; border-right:0; border-bottom:1px solid var(--rule); } .am-season { height:190px; gap:3px; } .am-season-col>b span { display:none; } .am-season-value { font-size:.6rem; } }
+/* Etiquetas del tablero: sans, sin mayúsculas espaciadas. Solo bajo .am; el .eyebrow global de los boletines no cambia. */
+.am .eyebrow,.am-edition-header .eyebrow { font-family:var(--font-sans); text-transform:none; letter-spacing:.01em; font-size:.8rem; font-weight:500; color:var(--muted); }
+.am .am-panel>header .eyebrow { font-size:.8rem; font-weight:400; letter-spacing:0; line-height:1.55; color:var(--ink-2); }
+.am .am-prediction-entry .eyebrow { font-size:.78rem; }
