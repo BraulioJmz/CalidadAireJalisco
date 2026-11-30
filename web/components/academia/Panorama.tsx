@@ -3,6 +3,7 @@ import type { Historical as History, Pair, Summary } from "@/lib/academia";
 import { fmt, MONTHS } from "@/lib/academia";
 import { useEntrance } from "@/components/sprint2/Motion";
 import { Loading, useData } from "./Shared";
+import { EntregasTimeline } from "@/components/Entregas";
 
 export function Panorama({ data, go }: { data: Summary; go: (key: string, pol?: string, year?: number) => void }) {
   const history = useData<History>("/datos/sprint-3/historico/PM10.json");
@@ -54,5 +55,6 @@ export function Panorama({ data, go }: { data: Summary; go: (key: string, pol?: 
       {secondary.map(item => <article key={item.id} data-finding-id={item.id}><p className="eyebrow">{finding(item.id).period}</p><h2 className="display">{item.title}</h2><p>{finding(item.id).detail}</p><details><summary>Alcance de esta lectura</summary><p>{finding(item.id).limitation}</p></details><button type="button" className="am-text-link" onClick={() => go(item.key, "PM10", item.year)}>Explorar la evidencia ↗</button></article>)}
     </div>
     <aside className="am-prediction-entry"><div><p className="eyebrow">PM₁₀ · evaluación retrospectiva de 2024</p><h2 className="display">Una hora de origen.<br />Tres horizontes para contrastar.</h2><p>Explora lo que se predijo a +1, +2 y +3 horas y compáralo con las concentraciones observadas.</p><button type="button" onClick={() => go("prediccion")}>Explorar predicciones ↗</button><button type="button" onClick={() => go("prediccion/evaluacion")}>Revisar métricas y errores →</button></div><div className="am-entry-number"><b>{fmt(data.model.metrics.find(r => r.model === "HGB" && r.horizon === 1)?.mae)}</b><span>µg/m³ · MAE a +1 h</span><p>{data.model.n.toLocaleString("es-MX")} orígenes evaluados · {fmt(data.model.coverage, 1)} % de las horas del año. El modelo subestima concentraciones altas.</p></div></aside>
+    <EntregasTimeline actual={3} />
   </>;
 }
