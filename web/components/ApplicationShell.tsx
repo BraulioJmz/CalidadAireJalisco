@@ -9,6 +9,7 @@ import { NavLinks } from "./NavLinks";
 import { ENTREGAS, REPOSITORIO } from "@/lib/site";
 import { EntregaBar } from "./Entregas";
 import "@/components/academia/academia.css";
+import "@/components/academia/archivo.css";
 
 export function ApplicationShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -24,7 +25,7 @@ export function ApplicationShell({ children }: { children: React.ReactNode }) {
       </div>
       {!delivery && <NavLinks />}
     </header>
-    <main>{delivery && <EntregaBar path={path} />}{children}</main>
+    <main>{delivery ? <><EntregaBar path={path} /><div className="am-archivo">{children}</div></> : children}</main>
     <footer className="am-edition-footer">
       <div><p className="display">Academia Miravalle</p><p>Estación Miravalle (MIR) · SEMADET Jalisco.</p><p>Proyecto académico · Universidad de Guadalajara · Equipo 3.</p></div>
       <nav aria-label="Recursos"><Link href="/metodologia">Metodología y fuentes</Link><Link href="/#fuentes">Datos y descargas</Link><a href={REPOSITORIO}>Repositorio ↗</a></nav>
