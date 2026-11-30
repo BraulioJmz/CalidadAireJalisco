@@ -282,3 +282,26 @@
 .am .eyebrow,.am-edition-header .eyebrow { font-family:var(--font-sans); text-transform:none; letter-spacing:.01em; font-size:.8rem; font-weight:500; color:var(--muted); }
 .am .am-panel>header .eyebrow { font-size:.8rem; font-weight:400; letter-spacing:0; line-height:1.55; color:var(--ink-2); }
 .am .am-prediction-entry .eyebrow { font-size:.78rem; }
+/* Recorrido del proyecto (P2a): línea de tiempo en la portada y franja en las entregas archivadas. */
+.am-project { padding:2.6rem 0 1rem; border-top:1px solid var(--ink); scroll-margin-top:140px; }
+.am-project>header { max-width:720px; }
+.am-project>header h2 { font-size:clamp(2rem,3.2vw,2.8rem); font-weight:500; margin:.6rem 0 .8rem; }
+.am-project>header p:not(.eyebrow) { font-size:.88rem; line-height:1.8; color:var(--ink-2); }
+.am-project ol { list-style:none; padding:0; margin:2rem 0 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; position:relative; }
+.am-project ol::before { content:""; position:absolute; left:18px; right:18px; top:17px; height:1px; background:var(--rule); }
+.am-project li { position:relative; padding:0 1.8rem 0 0; display:flex; flex-direction:column; align-items:start; gap:.5rem; }
+.am-project-step { display:inline-grid; place-items:center; width:36px; height:36px; border-radius:50%; border:1px solid var(--ink); background:var(--bg); font-family:var(--font-display); font-size:1.05rem; color:var(--ink); position:relative; }
+.am-project li[aria-current="step"] .am-project-step { background:var(--ink); color:var(--bg); }
+.am-project-scope { font-size:.78rem; color:var(--muted); margin-top:.6rem; }
+.am-project h3 { font-size:1.45rem; line-height:1.2; font-weight:500; }
+.am-project li>p:not(.am-project-scope) { font-size:.82rem; line-height:1.75; color:var(--ink-2); }
+.am-project-here { font-size:.8rem; font-weight:600; color:var(--ink); border-bottom:2px solid var(--accent); padding:.2rem 0; }
+.am-project li .am-text-link { margin-top:auto; padding:.4rem 0; min-height:44px; display:inline-flex; align-items:center; }
+.am-delivery-bar { border-bottom:1px solid var(--rule); background:var(--surface-2); }
+.am-delivery-bar>div { max-width:1280px; margin:auto; padding:.7rem 32px; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+.am-delivery-bar p { display:flex; align-items:center; gap:.8rem; font-size:.78rem; color:var(--muted); }
+.am-delivery-bar p b { display:block; font-family:var(--font-display); font-size:1.05rem; font-weight:500; color:var(--ink); }
+.am-delivery-bar .am-project-step { width:30px; height:30px; font-size:.95rem; background:var(--ink); color:var(--bg); }
+.am-delivery-bar ul { list-style:none; margin:0; padding:0; display:flex; gap:1.2rem; flex-wrap:wrap; font-size:.8rem; }
+.am-delivery-bar a { color:var(--accent); text-decoration:underline; text-underline-offset:4px; display:inline-block; padding:.35rem 0; }
+@media(max-width:800px) { .am-project ol { grid-template-columns:1fr; gap:1.8rem; } .am-project ol::before { left:17px; right:auto; top:18px; bottom:18px; width:1px; height:auto; } .am-project li { padding:0 0 0 3.2rem; } .am-project li .am-project-step { position:absolute; left:0; top:0; } .am-project-scope { margin-top:.4rem; } .am-delivery-bar>div { padding:.7rem 16px; } }
