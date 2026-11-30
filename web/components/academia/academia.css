@@ -210,3 +210,27 @@
 .am-primary { overflow:clip; overflow-clip-margin:4px; }
 
 .am .am-forecast-card .am-target-label { font-size:.68rem; color:var(--muted); margin:0 0 .35rem; line-height:1.5; }
+/* Series de comparación entre años (validadas para daltonismo en claro y oscuro). */
+.am { --am-serie-a:#b65327; --am-serie-b:#2c56cf; }
+.dark .am { --am-serie-a:#e76624; --am-serie-b:#6f8ff5; }
+.am-dumbbell { margin:1.2rem 0 .5rem; }
+.am-dumbbell ol { list-style:none; margin:0; padding:0; }
+.am-dumbbell li,.am-dumbbell-axis { display:grid; grid-template-columns:2.6rem minmax(0,1fr) 7.2rem; gap:.9rem; align-items:center; }
+.am-dumbbell li { min-height:2.4rem; border-radius:6px; }
+.am-dumbbell li:hover,.am-dumbbell li:focus-visible { background:var(--surface-2); }
+.am-dumbbell li>b { font-size:.75rem; font-weight:500; color:var(--ink-2); padding-left:.3rem; }
+.am-dumbbell-axis { font-family:var(--font-mono); font-size:.65rem; color:var(--muted); margin-bottom:.2rem; }
+.am-dumbbell-axis>div { position:relative; height:1rem; }
+.am-dumbbell-axis>div>span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+.am-dumbbell-axis>div>span:first-child { transform:none; }
+.am-dumbbell-track { position:relative; height:2.4rem; }
+.am-dumbbell-grid { position:absolute; top:0; bottom:0; width:1px; background:var(--rule); }
+.am-dumbbell-bar { position:absolute; top:50%; height:2px; margin-top:-1px; background:var(--muted); opacity:.6; }
+.am-dumbbell-dot { position:absolute; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:var(--dot); box-shadow:0 0 0 2px var(--surface); }
+.am-dumbbell-value { font-family:var(--font-mono); font-size:.75rem; color:var(--ink); text-align:right; line-height:1.3; }
+.am-dumbbell-value small { display:block; font-family:var(--font-sans); font-size:.65rem; color:var(--muted); }
+.am-dumbbell-weak .am-dumbbell-dot { background:var(--surface); border:2px solid var(--dot); }
+.am-dumbbell-weak .am-dumbbell-bar { background:none; border-top:2px dashed var(--muted); height:0; opacity:.7; }
+.am-dumbbell-weak .am-dumbbell-value { color:var(--muted); }
+.am-dumbbell figcaption { margin-top:1rem; }
+@media(max-width:640px) { .am-dumbbell li,.am-dumbbell-axis { grid-template-columns:2.2rem minmax(0,1fr) 5.6rem; gap:.5rem; } .am-dumbbell-value { font-size:.68rem; } }
