@@ -4,6 +4,7 @@ import { GeistSans } from "geist/font/sans";
 import { ApplicationShell } from "@/components/ApplicationShell";
 import { THEME_SCRIPT } from "@/components/ThemeToggle";
 import { ACADEMIA } from "@/lib/site";
+import { getCapitulos } from "@/lib/capitulos";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
-        <ApplicationShell>{children}</ApplicationShell>
+        <ApplicationShell capitulos={getCapitulos()}>{children}</ApplicationShell>
       </body>
     </html>
   );
