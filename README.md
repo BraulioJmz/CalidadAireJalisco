@@ -22,6 +22,24 @@ Desarrollo, Git y estructura: [`docs/DESARROLLO.md`](docs/DESARROLLO.md). Calend
 
 Requiere **Python 3.12** (el lock fija `pandas==2.2.3`, que no se instala en 3.13+) y Node 22.
 
+### Levantar el sitio localmente (Windows / PowerShell)
+
+Para ver el dashboard no hace falta volver a entrenar los modelos; el sitio carga los resultados versionados:
+
+```powershell
+Set-Location web
+npm ci                 # solo la primera vez
+npm run dev
+```
+
+Abre `http://localhost:3000`. Detén el servidor con `Ctrl+C`. Si también necesitas preparar el entorno Python para reproducir los análisis, desde la raíz:
+
+```powershell
+Set-Location ..
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-sprint3-modelado.txt
+```
+
 macOS / Linux (guía completa en [`docs/REPRODUCIR_MACOS.md`](docs/REPRODUCIR_MACOS.md)):
 
 ```bash

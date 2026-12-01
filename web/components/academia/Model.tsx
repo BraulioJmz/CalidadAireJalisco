@@ -4,6 +4,8 @@ import type { EvaluationPoint, HourChunk, Metric, Metrics, Prediction, Summary }
 import { chunkUrls, dateLabel, fmt, hourGrid, mergeHours, MONTHS, pad, shiftHour } from "@/lib/academia";
 import { LineChart, Loading, MonthOptions, Motion, Panel, PointChart, Sections, Select, Table, useData } from "./Shared";
 import { ForecastSeries } from "./ForecastSeries";
+import { AlternativeModel } from "./AlternativeModel";
+import { ExperimentalModelOverview } from "./ExperimentalModel";
 import "./prediction.css";
 
 const STAGES = [
@@ -27,24 +29,33 @@ export function PredictionSection({ summary, selection, navigate }: {
   summary: Summary; selection: string; navigate: (path: string) => void;
 }) {
   const [origin, setOrigin] = useState<string>();
-  const routes = ["prediccion", "prediccion/origen", "prediccion/evaluacion"];
+  const routes = ["prediccion", "prediccion/origen", "prediccion/evaluacion", "prediccion/modelo", "prediccion/random-forest", "prediccion/experimental-delta"];
   const active = Math.max(0, routes.indexOf(selection));
   return <>
-    <Sections labels={["Serie de 2024", "Explorar un origen", "Métricas y errores"]} active={active} label="Explorar la predicción"
+    <Sections labels={["Serie de 2024", "Explorar un origen", "Métricas y errores", "Modelo con meteorología", "Explorar Random Forest", "Experimental · cambio"]} active={active} label="Explorar la predicción"
       change={index => { if (index === 1) setOrigin(undefined); navigate(routes[index]); }} />
-    {active === 2 ? <Evaluation summary={summary} /> : active === 1 ? <PredictionView key={origin} summary={summary} initialOrigin={origin} /> : <>
+    {active === 5 ? <>
+      <ExperimentalModelOverview />
+      <PredictionView key="experimental-delta" summary={summary} modelKey="ExperimentalDelta"
+        predictionFolder="predicciones-experimental" modelLabel="Experimental: cambio + tendencia" />
+    </> : active === 4 ? <PredictionView key="random-forest" summary={summary} modelKey="RandomForest"
+      predictionFolder="predicciones-random-forest" modelLabel="Random Forest + meteorología" />
+      : active === 3 ? <AlternativeModel /> : active === 2 ? <Evaluation summary={summary} /> : active === 1 ? <PredictionView key={origin} summary={summary} initialOrigin={origin} /> : <>
       <ModelProcess summary={summary} />
       <ForecastSeries openOrigin={value => { setOrigin(value); navigate("prediccion/origen"); }} />
     </>}
   </>;
 }
 
-function PredictionView({ summary, initialOrigin }: { summary: Summary; initialOrigin?: string }) {
+function PredictionView({ summary, initialOrigin, modelKey = "HGB", predictionFolder = "predicciones", modelLabel = "HistGradientBoostingRegressor" }: {
+  summary: Summary; initialOrigin?: string; modelKey?: string; predictionFolder?: string; modelLabel?: string;
+}) {
   const [month, setMonth] = useState(initialOrigin ? +initialOrigin.slice(5, 7) : 12);
   const [origin, setOrigin] = useState(initialOrigin ?? ""), [hours, setHours] = useState(48);
+  const [chartOrigin, setChartOrigin] = useState<string>();
   const selectedHeading = useRef<HTMLParagraphElement>(null);
   const focusedFromSeries = useRef(false);
-  const result = useData<Prediction[]>(`/datos/sprint-3/predicciones/2024-${pad(month)}.json`);
+  const result = useData<Prediction[]>(`/datos/sprint-3/${predictionFolder}/2024-${pad(month)}.json`);
   useEffect(() => { if (result.data && !origin) setOrigin(result.data[0]?.origin ?? ""); }, [result.data, origin]);
   const selected = result.data?.find(r => r.origin.slice(0, 16) === origin.slice(0, 16));
   useEffect(() => {
@@ -52,23 +63,29 @@ function PredictionView({ summary, initialOrigin }: { summary: Summary; initialO
     focusedFromSeries.current = true;
     selectedHeading.current?.focus();
   }, [initialOrigin, selected?.origin]);
+  useEffect(() => {
+    if (!chartOrigin || selected?.origin !== chartOrigin) return;
+    selectedHeading.current?.focus();
+    setChartOrigin(undefined);
+  }, [chartOrigin, selected?.origin]);
   const normalized = origin.length === 16 ? `${origin}:00` : origin;
   const fullGrid = normalized ? hourGrid(shiftHour(normalized, -47), shiftHour(normalized, 3)) : [];
   const context = useData<HourChunk[]>(fullGrid.length ? chunkUrls(fullGrid[0], fullGrid[fullGrid.length - 1]) : null);
   const allObserved = mergeHours(context.data ?? null, fullGrid, "PM10");
   const grid = fullGrid.slice(48 - hours), observed = allObserved.slice(48 - hours);
-  const maximum = Math.max(...allObserved.filter((v): v is number => v !== null), ...(selected?.models.HGB.predicted ?? []), .001);
+  const modelForecast = selected?.models[modelKey]?.predicted ?? [];
+  const maximum = Math.max(...allObserved.filter((v): v is number => v !== null), ...modelForecast, .001);
   const at = result.data?.findIndex(r => r.origin === selected?.origin) ?? -1;
   return <>
-    <Panel title="Un origen, tres horizontes" question="¿Qué anticipó el modelo desde una hora concreta y qué se observó después?">
+    <Panel title={`Un origen, tres horizontes · ${modelLabel}`} question="¿Qué anticipó el modelo desde una hora concreta y qué se observó después?">
       <div className="am-controls am-pred-controls"><Select label="Mes de origen · 2024" value={month} change={v => { setMonth(+v); setOrigin(""); }}><MonthOptions /></Select>
         <label className="am-select am-origin-input"><span>Origen t · hora local de los datos</span><input type="datetime-local" step={3600} value={origin.slice(0, 16)} min={`2024-${pad(month)}-01T00:00`} max={`2024-${pad(month)}-${pad(new Date(Date.UTC(2024, month, 0)).getUTCDate())}T23:00`} onChange={e => setOrigin(e.target.value)} /></label>
         <div className="am-origin-steps"><button type="button" aria-label="Origen disponible anterior" disabled={at <= 0} onClick={() => setOrigin(result.data![at - 1].origin)}>← Anterior</button><button type="button" aria-label="Siguiente origen disponible" disabled={at < 0 || at >= (result.data?.length ?? 0) - 1} onClick={() => setOrigin(result.data![at + 1].origin)}>Siguiente →</button></div></div>
       {!result.data ? <Loading error={result.error} /> : !selected ? <p className="am-status" role="status">Este origen no pertenece a la evaluación completa. No se imputan ni se generan pronósticos para las interrupciones. Elige otro origen disponible.</p> : <Motion signal={selected.origin} preset="detail">
         <p className="am-origin" ref={selectedHeading} tabIndex={-1}><span className="eyebrow">Origen de emisión</span><b>{dateLabel(selected.origin)}</b></p>
-        <div className="am-forecast-summary" role="list" aria-label="Resumen de los tres horizontes">{[0, 1, 2].map(i => <article role="listitem" className="am-forecast-card" key={i} data-horizon={i + 1} data-target={selected.target[i]}><h3>+{i + 1} hora{i ? "s" : ""}</h3><p className="am-target-label">Fecha objetivo</p><time dateTime={selected.target[i]}><span>{selected.target[i].slice(0,10)}</span><b>{selected.target[i].slice(11,16)}</b></time><dl><div><dt>Concentración observada</dt><dd>{fmt(selected.observed[i])} <small>µg/m³</small></dd></div><div><dt>Predicción del modelo</dt><dd>{fmt(selected.models.HGB.predicted[i])} <small>µg/m³</small></dd></div><div><dt>Diferencia</dt><dd>{selected.models.HGB.error[i] > 0 ? "+" : ""}{fmt(selected.models.HGB.error[i])} <small>µg/m³</small></dd></div></dl></article>)}</div>
+        <div className="am-forecast-summary" role="list" aria-label="Resumen de los tres horizontes">{[0, 1, 2].map(i => <article role="listitem" className="am-forecast-card" key={i} data-horizon={i + 1} data-target={selected.target[i]}><h3>+{i + 1} hora{i ? "s" : ""}</h3><p className="am-target-label">Fecha objetivo</p><time dateTime={selected.target[i]}><span>{selected.target[i].slice(0,10)}</span><b>{selected.target[i].slice(11,16)}</b></time><dl><div><dt>Concentración observada</dt><dd>{fmt(selected.observed[i])} <small>µg/m³</small></dd></div><div><dt>Predicción del modelo</dt><dd>{fmt(selected.models[modelKey].predicted[i])} <small>µg/m³</small></dd></div><div><dt>Diferencia</dt><dd>{selected.models[modelKey].error[i] > 0 ? "+" : ""}{fmt(selected.models[modelKey].error[i])} <small>µg/m³</small></dd></div></dl></article>)}</div>
         <p className="am-note">Diferencia = predicción − observado. Un valor positivo indica sobreestimación; uno negativo, subestimación. Los observados posteriores al origen solo sirven para contrastar el resultado.</p>
-        <details className="am-prediction-detail"><summary>Tabla ampliada y referencias</summary><Table label="Pronósticos de PM10 y observados"><thead><tr><th>Horizonte</th><th>Fecha objetivo</th><th>Observado</th><th>Predicción del modelo</th><th>Diferencia</th><th>Última lectura conocida</th><th>Misma hora del día anterior</th></tr></thead><tbody>{[0, 1, 2].map(i => <tr key={i}><th>+{i + 1} h</th><td>{dateLabel(selected.target[i])}</td><td>{fmt(selected.observed[i])}</td><td>{fmt(selected.models.HGB.predicted[i])}</td><td>{fmt(selected.models.HGB.error[i])}</td><td>{fmt(selected.models.persistencia.predicted[i])}</td><td>{fmt(selected.models.diaria.predicted[i])}</td></tr>)}</tbody></Table><p className="am-note">Concentraciones y diferencias en µg/m³. «Última lectura conocida» repite la concentración del origen en los tres horizontes (persistencia). «Misma hora del día anterior» usa la lectura de 24 horas antes de cada fecha objetivo.</p></details>
+        <details className="am-prediction-detail"><summary>Tabla ampliada y referencias</summary><Table label="Pronósticos de PM10 y observados"><thead><tr><th>Horizonte</th><th>Fecha objetivo</th><th>Observado</th><th>Predicción del modelo</th><th>Diferencia</th><th>Última lectura conocida</th><th>Misma hora del día anterior</th></tr></thead><tbody>{[0, 1, 2].map(i => <tr key={i}><th>+{i + 1} h</th><td>{dateLabel(selected.target[i])}</td><td>{fmt(selected.observed[i])}</td><td>{fmt(selected.models[modelKey].predicted[i])}</td><td>{fmt(selected.models[modelKey].error[i])}</td><td>{fmt(selected.models.persistencia.predicted[i])}</td><td>{fmt(selected.models.diaria.predicted[i])}</td></tr>)}</tbody></Table><p className="am-note">Concentraciones y diferencias en µg/m³. «Última lectura conocida» repite la concentración del origen en los tres horizontes (persistencia). «Misma hora del día anterior» usa la lectura de 24 horas antes de cada fecha objetivo.</p></details>
       </Motion>}
     </Panel>
     {normalized && <Panel id="prediccion-contexto" title="Contexto observado y continuación predicha" question="¿Cómo se sitúan los tres pronósticos respecto al contexto observado?">
@@ -76,11 +93,15 @@ function PredictionView({ summary, initialOrigin }: { summary: Summary; initialO
       {!context.data ? <Loading error={context.error} /> : <LineChart title={`PM10 observado y predicho desde ${dateLabel(normalized)}`} labels={grid.map(t => t.slice(5, 16).replace("T", " "))} timestamps={grid} maximum={maximum} originIndex={hours - 1} unit="µg/m³" series={[
         { name: "Observado hasta el origen", color: "var(--ink)", values: grid.map((t, i) => t <= normalized ? observed[i] : null) },
         { name: "Observado después del origen (solo para evaluar)", color: "var(--muted)", values: grid.map((t, i) => t > normalized ? observed[i] : null) },
-        { name: "Predicción del modelo", color: "var(--am-serie-a)", dash: true, values: grid.map(t => { const i = selected?.target.indexOf(t) ?? -1; return i >= 0 ? selected!.models.HGB.predicted[i] : null; }) },
+        { name: `Predicción · ${modelLabel}`, color: "var(--am-serie-a)", dash: true, values: grid.map(t => { const i = selected?.target.indexOf(t) ?? -1; return i >= 0 ? selected!.models[modelKey].predicted[i] : null; }) },
       ]} />}
       <p className="am-note">Desde {dateLabel(grid[0])} hasta {dateLabel(grid[grid.length - 1])}. Las {hours} horas de contexto incluyen el origen. El acercamiento conserva la escala vertical del contexto completo de 48 horas y los tres horizontes.</p>
       <p className="am-callout">Son concentraciones horarias, no categorías del Índice AIRE Y SALUD: clasificar PM10 requiere las ventanas y reglas correspondientes. El umbral diagnóstico de {summary.model.threshold} µg/m³ tampoco es una categoría normativa.</p>
     </Panel>}
+    {predictionFolder && <ForecastSeries
+      openOrigin={value => { setMonth(+value.slice(5, 7)); setOrigin(value.slice(0, 16)); setChartOrigin(value); }}
+      predictionFolder={predictionFolder} modelKey={modelKey} modelLabel={modelLabel} showErrorChart={false}
+    />}
   </>;
 }
 
