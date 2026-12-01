@@ -168,6 +168,11 @@ def records(frame: pd.DataFrame) -> list[dict]:
     return json.loads(frame.to_json(orient='records'))
 
 
+def iso_hour(value) -> str:
+    """Fecha y hora en ISO 8601 sin zona, igual que los JSON publicados."""
+    return pd.Timestamp(value).strftime('%Y-%m-%dT%H:%M:%S')
+
+
 def export_origin_predictions(test_frame: pd.DataFrame, public: Path = PUBLIC) -> None:
     final = read_json(MODEL / 'evaluacion_final.json')
     predictions = {'RandomForest': test_frame}
@@ -212,8 +217,8 @@ def export_origin_predictions(test_frame: pd.DataFrame, public: Path = PUBLIC) -
                     'error': values.signed_error.astype(float).tolist(),
                 }
             rows.append({
-                'origin': origin,
-                'target': group.target_time.tolist(),
+                'origin': iso_hour(origin),
+                'target': [iso_hour(value) for value in group.target_time],
                 'observed': group.observed.astype(float).tolist(),
                 'models': models,
             })
@@ -314,7 +319,7 @@ def run(out: Path = OUT, public: Path = PUBLIC) -> None:
     }
     write_json(public, result)
     print(pd.concat([metrics['validation'], metrics['test']]).to_string(index=False), flush=True)
-    print(f'Resultados publicados en {public.relative_to(ROOT)}', flush=True)
+    print(f'Resultados publicados en {public}', flush=True)
 
 
 if __name__ == '__main__':
