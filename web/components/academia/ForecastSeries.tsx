@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { EvaluationPoint, HourChunk } from "@/lib/academia";
+import type { EvaluationPoint, HourChunk, Prediction } from "@/lib/academia";
 import { chunkUrls, dateLabel, fmt, hourGrid, mergeHours, pad, shiftHour } from "@/lib/academia";
 import { useEntrance } from "@/components/sprint2/Motion";
 import { Loading, MonthOptions, Panel, Select, useData } from "./Shared";
@@ -124,7 +124,9 @@ function TimePlot({ dates, traces, domain, index, select, label, error }: {
   </>;
 }
 
-export function ForecastSeries({ openOrigin }: { openOrigin: (origin: string) => void }) {
+export function ForecastSeries({ openOrigin, predictionFolder, modelKey = "HGB", modelLabel = "HistGradientBoostingRegressor", showErrorChart = true }: {
+  openOrigin: (origin: string) => void; predictionFolder?: string; modelKey?: string; modelLabel?: string; showErrorChart?: boolean;
+}) {
   const [zoom, setZoom] = useState<Zoom>("week");
   const [date, setDate] = useState("2024-12-01");
   const [selection, setSelection] = useState<Selection>();
@@ -134,20 +136,45 @@ export function ForecastSeries({ openOrigin }: { openOrigin: (origin: string) =>
   const pointUrls = useMemo(() => HORIZONS.flatMap(horizon => zoom === "year"
     ? [`/datos/sprint-3/evaluacion/h${horizon}-m0.json`]
     : hourUrls.map(url => `/datos/sprint-3/evaluacion/h${horizon}-m${+url.slice(-7, -5)}.json`)), [zoom, hourUrls]);
+  const predictionUrls = useMemo(() => {
+    if (!predictionFolder) return null;
+    const firstOrigin = shiftHour(start, -3), lastOrigin = shiftHour(end, -1);
+    const months = [...new Set(hourGrid(firstOrigin, lastOrigin).map(time => time.slice(0, 7)))]
+      .filter(month => month >= "2024-01" && month <= "2024-12");
+    return months.map(month => `/datos/sprint-3/${predictionFolder}/${month}.json`);
+  }, [predictionFolder, start, end]);
   const samples = useData<HourChunk[]>(hourUrls);
-  const forecast = useData<EvaluationPoint[][]>(pointUrls);
+  const forecast = useData<EvaluationPoint[][]>(predictionFolder ? null : pointUrls);
+  const predictions = useData<Prediction[][]>(predictionUrls);
+  const hasForecast = predictionFolder ? !!predictions.data : !!forecast.data;
+  const forecastError = predictionFolder ? predictions.error : forecast.error;
   const observed = useMemo(() => samples.data ? mergeHours(samples.data, dates, "PM10") : EMPTY, [samples.data, dates]);
   const horizonData = useMemo(() => HORIZONS.map((horizon, i) => {
-    const chunksPerHorizon = zoom === "year" ? 1 : hourUrls.length;
-    const chunks = forecast.data?.slice(i * chunksPerHorizon, (i + 1) * chunksPerHorizon) ?? [];
-    const byTarget = new Map(chunks.flat().map(point => [point.target_time, point]));
+    let pointsForHorizon: EvaluationPoint[];
+    if (predictionFolder) {
+      pointsForHorizon = predictions.data?.flatMap(month => month.flatMap(row => {
+        const model = row.models[modelKey];
+        return model ? [{
+          origin: row.origin,
+          target_time: row.target[i],
+          observed: row.observed[i],
+          predicted: model.predicted[i],
+          signed_error: model.error[i],
+        }] : [];
+      })) ?? [];
+    } else {
+      const chunksPerHorizon = zoom === "year" ? 1 : hourUrls.length;
+      const chunks = forecast.data?.slice(i * chunksPerHorizon, (i + 1) * chunksPerHorizon) ?? [];
+      pointsForHorizon = chunks.flat();
+    }
+    const byTarget = new Map(pointsForHorizon.map(point => [point.target_time, point]));
     const points = dates.map(target => byTarget.get(target));
     const traces: Trace[] = [
       { name: "observed", values: observed },
       { name: "predicted", values: points.map(point => point?.predicted ?? null) },
     ];
     return { horizon, points, traces, errors: [{ name: "error", values: points.map(point => point?.signed_error ?? null) }] as Trace[] };
-  }), [dates, forecast.data, observed, hourUrls.length, zoom]);
+  }), [dates, forecast.data, predictions.data, predictionFolder, modelKey, observed, hourUrls.length, zoom]);
   const peak = useMemo(() => {
     let max = 0;
     for (const { traces } of horizonData) for (const trace of traces) {
@@ -174,25 +201,25 @@ export function ForecastSeries({ openOrigin }: { openOrigin: (origin: string) =>
           onChange={event => { const value = event.target.value; if (value >= "2024-01-01" && value <= "2024-12-31") setDate(value); }} /></label>}
       </div>
       <p className="am-note">{dateLabel(start)} a {dateLabel(end)} · hora local. Las tres gráficas comparten eje temporal y escala en µg/m³.</p>
-      <div className="am-series-legend"><span>Observado</span><span>Predicción del modelo</span></div>
+      <div className="am-series-legend"><span>Observado</span><span>{predictionFolder ? `Predicción · ${modelLabel}` : "Predicción del modelo"}</span></div>
       <p className="am-note">Los huecos indican falta de medición o de predicción evaluada. Una concentración de cero se dibuja en la línea base. Toca o haz clic en una gráfica, o usa las flechas del control de fecha.</p>
-      {!samples.data || !forecast.data ? <Loading error={samples.error ?? forecast.error} /> : horizonData.map(({ horizon, points, traces }) =>
+      {!samples.data || !hasForecast ? <Loading error={samples.error ?? forecastError} /> : horizonData.map(({ horizon, points, traces }) =>
         <section key={horizon} className="am-series-panel">
           <h3 className="display">+{horizon} {horizon === 1 ? "hora" : "horas"}</h3>
           <TimePlot dates={dates} traces={traces} domain={[0, peak]} index={index} select={i => choose(i, horizon)} label={`Observado y predicho a +${horizon} h`} />
           {selectedHorizon === horizon && <PointDetail time={dates[index]} horizon={horizon} point={points[index]} observed={observed[index]} openOrigin={openOrigin} />}
         </section>)}
     </Panel>
-    <Panel id="error-temporal-pm10" title="Diferencia a lo largo del tiempo" question="¿Cuándo sobreestima o subestima el modelo?">
+    {showErrorChart && <Panel id="error-temporal-pm10" title="Diferencia a lo largo del tiempo" question="¿Cuándo sobreestima o subestima el modelo?">
       <div className="am-controls"><Select label="Horizonte del error temporal" value={selectedHorizon} change={value => choose(index, +value)}>
         {HORIZONS.map(h => <option key={h} value={h}>+{h} h</option>)}
       </Select></div>
       <p className="am-note">Predicho − observado, en µg/m³. Por encima de cero hay sobreestimación; por debajo, subestimación. Se muestran pares con predicción evaluada.</p>
-      {!samples.data || !forecast.data ? <Loading error={samples.error ?? forecast.error} /> :
+      {!samples.data || !hasForecast ? <Loading error={samples.error ?? forecastError} /> :
         <div className="am-series-panel am-series-error">
           <TimePlot dates={dates} traces={errorData.errors} domain={[-errorPeak, errorPeak]} index={index} select={i => choose(i, selectedHorizon)} label={`Error temporal a +${selectedHorizon} h`} error />
           <PointDetail time={dates[index]} horizon={selectedHorizon} point={errorData.points[index]} observed={observed[index]} openOrigin={openOrigin} />
         </div>}
-    </Panel>
+    </Panel>}
   </>;
 }
