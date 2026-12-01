@@ -19,8 +19,6 @@ BD_2024.xlsx
 # Carpeta temporal; se puede borrar
 _to_delete/
 
-CLAUDE.md
-
 # Geometrías descargadas por pipeline/mapa.py (~14 MB)
 data/external/
 
